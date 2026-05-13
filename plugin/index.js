@@ -98,6 +98,7 @@ module.exports = function(app) {
     const factor = Math.pow(10, precision);
 
     delta.updates.forEach(update => {
+      update.$source = "signalk-rec-bms";
       update.values.forEach(item => {
         if (typeof item.value === "number") {
           item.value = Math.round(item.value * factor) / factor;
