@@ -88,7 +88,13 @@ module.exports = function(app, publishDelta) {
               if (moduleDelta) publishDelta(moduleDelta);
             }
           })
-          .catch(err => app.debug("[SERIAL] Error: " + err.message));
+          .catch(err => {
+            if (err.message.startsWith('[ENGINE] Busy')) {
+              app.debug("[SERIAL] Skipping " + tag + " — engine busy");
+            } else {
+              app.debug("[SERIAL] Error: " + err.message);
+            }
+          });
       }, 100);
 
       if (!routeRegistered) {
@@ -112,7 +118,7 @@ module.exports = function(app, publishDelta) {
             const commandModule = moduleMapping[config.module];
             const expectResponse = isQuery;
 
-            engine.sendCommand(tag, options.serial.targetAddress, raw, { expectResponse })
+            engine.sendCommand(tag, options.serial.targetAddress, raw, { expectResponse, force: true })
               .then(packets => {
                 if (expectResponse) {
                   const parsed = commandModule[config.parser]?.(packets);
@@ -157,7 +163,7 @@ module.exports = function(app, publishDelta) {
         throw new Error("Unknown or unsupported command");
       }
       const commandModule = moduleMapping[config.module];
-      return engine.sendCommand(tag, targetAddress)
+      return engine.sendCommand(tag, targetAddress, null, { force: true })
         .then(packets => ({
           packets,
           parsed: commandModule[config.parser]?.(packets)
