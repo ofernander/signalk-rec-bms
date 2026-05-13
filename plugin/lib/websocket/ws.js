@@ -31,6 +31,7 @@ module.exports = function(app, publishDelta) {
       app.setPluginStatus("Connected to BMS - waiting for serial number");
       app.debug("[WEBSOCKET] WebSocket connection opened.");
       currentReconnectInterval = initialReconnectInterval;
+      clearInterval(pingInterval);
       pingInterval = setInterval(() => {
         if (ws && ws.readyState === WebSocket.OPEN) {
           app.debug("[WEBSOCKET] Sending ping.");
@@ -42,6 +43,7 @@ module.exports = function(app, publishDelta) {
 
     ws.on('pong', () => {
       app.debug("[WEBSOCKET] Received pong.");
+      resetHeartbeat();
     });
 
     ws.on('message', (data) => {
@@ -140,6 +142,7 @@ module.exports = function(app, publishDelta) {
       app.debug("[WEBSOCKET] stop() called.");
       shouldReconnect = false;
       clearInterval(pingInterval);
+      clearTimeout(heartbeatTimeout);
       if (ws) {
         ws.close();
         ws = null;
