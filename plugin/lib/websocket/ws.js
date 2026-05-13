@@ -12,6 +12,7 @@ module.exports = function(app, publishDelta) {
   const heartbeatInterval = 60000;
   let pingInterval;
   let shouldReconnect = true;
+  let isReconnecting = false;
   let heartbeatTimeout;
 
   function resetHeartbeat() {
@@ -111,9 +112,10 @@ module.exports = function(app, publishDelta) {
       app.setPluginStatus("BMS disconnected - ERROR");
       app.debug("[WEBSOCKET] WebSocket closed.");
       clearInterval(pingInterval);
-      if (shouldReconnect) {
+      if (shouldReconnect && !isReconnecting) {
+        isReconnecting = true;
         app.debug("[WEBSOCKET] Reconnecting in " + currentReconnectInterval + " ms.");
-        setTimeout(() => connect(options), currentReconnectInterval);
+        setTimeout(() => { isReconnecting = false; connect(options); }, currentReconnectInterval);
         currentReconnectInterval = Math.min(currentReconnectInterval * 2, 60000);
       }
     });
@@ -122,12 +124,8 @@ module.exports = function(app, publishDelta) {
       app.setPluginStatus(`Error: ${error.message} - ERROR`);
       app.debug(`[WEBSOCKET] WebSocket error: "${error.message}", terminating connection.`);
       clearInterval(pingInterval);
+      isReconnecting = true;
       if (ws) ws.terminate();
-      if (shouldReconnect) {
-        app.debug("[WEBSOCKET] Reconnecting in " + currentReconnectInterval + " ms after error.");
-        setTimeout(() => connect(options), currentReconnectInterval);
-        currentReconnectInterval = Math.min(currentReconnectInterval * 2, 60000);
-      }
     });
   }
 
@@ -135,6 +133,7 @@ module.exports = function(app, publishDelta) {
     start: function(options) {
       app.debug("[WEBSOCKET] start() called.");
       shouldReconnect = true;
+      isReconnecting = false;
       currentReconnectInterval = initialReconnectInterval;
       connect(options);
     },

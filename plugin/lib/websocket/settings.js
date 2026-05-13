@@ -1,14 +1,13 @@
 "use strict";
 
-module.exports = function(parsedData, prefix, config) {
+module.exports = function(parsedData, prefix) {
   if (parsedData.type !== "settings") {
     return [];
   }
 
-  const settings = parsedData;
-  const values = []; 
+  const values = [];
 
-  // Data from WiFi module WebSocket under SETTINGS message 
+  // Data from WiFi module WebSocket under SETTINGS message
   values.push({ path: `${prefix}.address`, value: parsedData.addr });
   values.push({ path: `${prefix}.ampHourUsed`, value: parsedData.Ah });
   values.push({ path: `${prefix}.balEndVoltage`, value: parsedData.bvol });

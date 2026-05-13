@@ -1,32 +1,18 @@
 "use strict";
 
-module.exports = function(parsedData, prefix, config) {
+module.exports = function(parsedData, prefix) {
   const values = [];
   if (!parsedData.bms_array || !parsedData.bms_array.master) {
     return values;
   }
 
   const master = parsedData.bms_array.master;
-  const slave = parsedData.bms_array.slave["0"];
-  // Helper function to convert time into minutes.
-  function extractMinutes(timeString) {
-    if (!timeString) {
-      return null;
-    }
-    const match = timeString.match(/(\d+)\s*h\s*(\d+)?\s*min/);
-    if (match) {
-      const hours = parseInt(match[1], 10);
-      const minutes = match[2] ? parseInt(match[2], 10) : 0;
-      const total = hours * 60 + minutes;
-      return total;
-    }
-    return null;
-  }
+  const slave = parsedData.bms_array.slave?.["0"];
+  if (!slave) return values;
 
-  // Data from WiFi module WebSocket under SETTINGS message 
+  // Data from WiFi module WebSocket under STATUS message
   values.push({ path: `${prefix}.date`, value: master.date });
   values.push({ path: `${prefix}.time`, value: master.time });
-  //values.push({ path: `${prefix}.cellVoltageDifference`, value: master.maxcell - master.mincell });
   values.push({ path: `${prefix}.current`, value: master.ibat });
   values.push({ path: `${prefix}.errorAddress`, value: master.erro.addr });
   values.push({ path: `${prefix}.errorConnectionState`, value: master.erro.con_st });
@@ -37,7 +23,6 @@ module.exports = function(parsedData, prefix, config) {
   values.push({ path: `${prefix}.minCellVoltage`, value: master.mincell });
   values.push({ path: `${prefix}.stateOfCharge`, value: master.soc });
   values.push({ path: `${prefix}.stateOfHealth`, value: master.soh });
-  //values.push({ path: `${prefix}.timeRemaining`, value: extractMinutes(master.time_remaining) });
   values.push({ path: `${prefix}.voltage`, value: master.vbat });
   values.push({ path: `${prefix}.bmsTemperature`, value: slave.temp_bms });
   values.push({ path: `${prefix}.slaveAddress`, value: slave.address });

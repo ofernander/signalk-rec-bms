@@ -1,6 +1,4 @@
 "use strict";
-const fs = require('fs');
-const path = require('path');
 const EventEmitter = require('events');
 const hexer = require('./hexer');
 const atlas = require('./atlas.json');
@@ -20,7 +18,7 @@ class CommandEngine extends EventEmitter {
     return new Promise((resolve, reject) => {
       let commandStr;
       let expectedPackets = 1;
-      let timeoutMs = 3000; 
+      let timeoutMs = 3000;
       let config = atlasMapping[tag];
 
       if (rawCommandStr) {
