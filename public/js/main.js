@@ -25,6 +25,7 @@ class BMSMonitor {
       minCellVoltage: null,
       maxAllowedCellVoltage: null,
       minAllowedCellVoltage: null,
+      endChargeVoltage: null,
       cellVoltages: {},
       cellResistances: {}
     };
@@ -150,7 +151,8 @@ class BMSMonitor {
         cellVoltages: this.live.cellVoltages,
         cellResistances: this.live.cellResistances,
         minAllowedCellVoltage: this.live.minAllowedCellVoltage,
-        maxAllowedCellVoltage: this.live.maxAllowedCellVoltage
+        maxAllowedCellVoltage: this.live.maxAllowedCellVoltage,
+        endChargeVoltage: this.live.endChargeVoltage
       });
     }
   }
