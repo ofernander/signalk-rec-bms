@@ -1,40 +1,19 @@
-export class BMSSettings {
+'use strict';
+
+class BMSSettings {
   constructor() {
     this.tempCommands = new Set(['TMAX', 'TMIN', 'TBAL', 'BMTH']);
+    this.prefix = 'electrical/batteries/bms';
 
     this.commandGroups = [
-      {
-        title: "Voltage Settings",
-        commands: ["BVOL", "BMIN", "CMAX", "MAXH", "CMIN", "MINH", "CHAR", "CHIS", "UBDI", "CFVC", "RAZL"]
-      },
-      {
-        title: "Temperature Settings",
-        commands: ["TMAX", "TMIN", "TBAL", "BMTH"]
-      },
-      {
-        title: "Current Settings",
-        commands: ["IOFF", "IOJA"]
-      },
-      {
-        title: "Battery Pack Settings",
-        commands: ["CYCL", "CAPA", "CHEM"]
-      },
-      {
-        title: "SOC Settings",
-        commands: ["SOCH", "SOCS"]
-      },
-      {
-        title: "Victron/Wakespeed Settings",
-        commands: ["CHAC", "DCHC", "STRN", "MAXC", "MAXD", "CLOW"]
-      },
-      {
-        title: "Error Log Settings",
-        commands: ["ERLD", "VMAX", "VMIN"]
-      },
-      {
-        title: "ABMS Settings",
-        commands: ["CAL1", "CAL2", "CAL3", "CAL4", "SERI", "TIME", "DATE"]
-      }
+      { title: "Voltage Settings",      commands: ["BVOL","BMIN","CMAX","MAXH","CMIN","MINH","CHAR","CHIS","UBDI","CFVC","RAZL"] },
+      { title: "Temperature Settings",  commands: ["TMAX","TMIN","TBAL","BMTH"] },
+      { title: "Current Settings",      commands: ["IOFF","IOJA"] },
+      { title: "Battery Pack Settings", commands: ["CYCL","CAPA","CHEM"] },
+      { title: "SOC Settings",          commands: ["SOCH","SOCS"] },
+      { title: "Victron/Wakespeed",     commands: ["CHAC","DCHC","STRN","MAXC","MAXD","CLOW"] },
+      { title: "Error Log Settings",    commands: ["ERLD","VMAX","VMIN"] },
+      { title: "ABMS Settings",         commands: ["CAL1","CAL2","CAL3","CAL4","SERI","TIME","DATE"] }
     ];
 
     this.commandToDeltaPath = {
@@ -69,15 +48,13 @@ export class BMSSettings {
       ERLD: "errorLogDelete",
       VMAX: "vmaxExceededCount",
       VMIN: "vminExceededCount",
-      MODE: "relayMode",
       CAL1: "calibrationOffsetCell1",
       CAL2: "calibrationOffsetCell2",
       CAL3: "calibrationOffsetCell3",
       CAL4: "calibrationOffsetCell4",
       SERI: "deviceName",
       TIME: "time",
-      DATE: "date",
-      RSBR: "balancingCellNumber"
+      DATE: "date"
     };
 
     this.commandToLabel = {
@@ -123,52 +100,58 @@ export class BMSSettings {
   }
 
   init() {
-    this.createCommandGrid();
-    this.setupManualCommandForm();
+    this._buildGrid();
+    this._setupManualCommand();
     this.prefillValues();
   }
 
-  createCommandGrid() {
-    const container = document.getElementById("settings-command-grid");
+  _buildGrid() {
+    const container = document.getElementById('settings-command-grid');
     if (!container) return;
-
-    container.innerHTML = "";
+    container.innerHTML = '';
 
     this.commandGroups.forEach(group => {
-      const groupHeader = document.createElement("h4");
-      groupHeader.textContent = group.title;
-      container.appendChild(groupHeader);
+      const section = document.createElement('div');
+      section.className = 'settings-section';
 
-      const grid = document.createElement("div");
-      grid.className = "settings-grid";
-      container.appendChild(grid);
+      const h3 = document.createElement('h3');
+      h3.textContent = group.title;
+      section.appendChild(h3);
+
+      const grid = document.createElement('div');
+      grid.className = 'settings-grid';
 
       group.commands.forEach(cmd => {
-        const wrapper = document.createElement("div");
-        wrapper.className = "settings-grid-group";
-        wrapper.innerHTML = `
-          <label for="${cmd}" class="settings-label settings-grid-label">${cmd}<span class="settings-cmd-description">- ${this.commandToLabel[cmd] || ''}</span></label>
+        const wrap = document.createElement('div');
+        wrap.className = 'settings-grid-group';
+        wrap.innerHTML = `
+          <label class="settings-grid-label">
+            ${cmd}<span class="settings-cmd-description">- ${this.commandToLabel[cmd] || ''}</span>
+          </label>
           <div class="settings-grid-input-row">
-            <input type="text" id="${cmd}" class="settings-input settings-grid-input">
-            <button class="settings-button primary settings-grid-button" data-command="${cmd}">Set</button>
+            <input type="text" id="cmd-${cmd}" class="settings-input">
+            <button class="btn btn-primary btn-sm" data-command="${cmd}">Set</button>
           </div>
         `;
-        grid.appendChild(wrapper);
+        grid.appendChild(wrap);
       });
+
+      section.appendChild(grid);
+      container.appendChild(section);
     });
 
-    container.querySelectorAll("button[data-command]").forEach(button => {
-      button.addEventListener("click", async () => {
-        const cmd = button.getAttribute("data-command");
-        const inputField = document.getElementById(cmd);
-        const value = inputField.value.trim();
+    container.querySelectorAll('button[data-command]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const cmd = btn.dataset.command;
+        const input = document.getElementById(`cmd-${cmd}`);
+        const value = input.value.trim();
         if (!value) return;
 
-        const response = await this.sendCommand(`${cmd} ${value}`);
-        const success = response && typeof response === 'object' &&
-          Object.keys(response).length > 0;
-
-        inputField.value = success ? "OK" : "FAIL";
+        btn.disabled = true;
+        const response = await this._sendCommand(`${cmd} ${value}`);
+        const ok = response && typeof response === 'object' && Object.keys(response).length > 0;
+        input.value = ok ? 'OK' : 'FAIL';
+        btn.disabled = false;
 
         setTimeout(() => this.prefillValues(), 5000);
       });
@@ -177,22 +160,18 @@ export class BMSSettings {
 
   async prefillValues() {
     try {
-      const res = await fetch('/signalk/v1/api/vessels/self/electrical/batteries/bms');
+      const res = await fetch(`/signalk/v1/api/vessels/self/${this.prefix}`);
       const bmsData = await res.json();
 
       for (const group of this.commandGroups) {
         for (const cmd of group.commands) {
-          const field = document.getElementById(cmd);
+          const field = document.getElementById(`cmd-${cmd}`);
           if (!field) continue;
-
           const path = this.commandToDeltaPath[cmd];
           if (!path) continue;
 
-          // Support dot-notation paths (e.g. "capacity.nominal")
           const val = path.split('.').reduce((obj, key) => obj?.[key], bmsData)?.value;
-
           if (val !== undefined) {
-            // Temperature values are stored in Kelvin; display in °C for user
             field.value = this.tempCommands.has(cmd)
               ? (val - 273.15).toFixed(3)
               : val;
@@ -200,39 +179,44 @@ export class BMSSettings {
         }
       }
     } catch (err) {
-      console.error("Failed to prefill settings from API:", err);
+      console.error('[SETTINGS] prefill failed:', err);
     }
   }
 
-  async sendCommand(command) {
-    const res = await fetch("/signalk/v1/bms/command", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
+  _setupManualCommand() {
+    const input = document.getElementById('command-input');
+    const btn = document.getElementById('command-submit');
+    const output = document.getElementById('command-response');
+    if (!input || !btn || !output) return;
+
+    btn.addEventListener('click', async () => {
+      const command = input.value.trim();
+      if (!command) return;
+      btn.disabled = true;
+      try {
+        const result = await this._sendCommand(command);
+        output.textContent = typeof result === 'object'
+          ? JSON.stringify(result, null, 2)
+          : String(result);
+        setTimeout(() => this.prefillValues(), 3000);
+      } catch (err) {
+        output.textContent = 'Error: ' + err.message;
+      }
+      btn.disabled = false;
+    });
+
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') btn.click();
+    });
+  }
+
+  async _sendCommand(command) {
+    const res = await fetch('/signalk/v1/bms/command', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ command })
     });
     const result = await res.json();
     return result.response;
-  }
-
-  setupManualCommandForm() {
-    const form = document.getElementById("command-form");
-    const input = document.getElementById("command-input");
-    const output = document.getElementById("command-response");
-
-    if (!form || !input || !output) return;
-
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const command = input.value.trim();
-      if (!command) return;
-
-      try {
-        const result = await this.sendCommand(command);
-        output.textContent = `Response:\n${typeof result === 'object' ? JSON.stringify(result, null, 2) : result}`;
-        setTimeout(() => this.prefillValues(), 3000);
-      } catch (err) {
-        output.textContent = `Error: ${err.message}`;
-      }
-    });
   }
 }
