@@ -7,7 +7,7 @@ const schema = require('../schema');
 
 module.exports = function(app, publishDelta) {
   let ws;
-  const initialReconnectInterval = 30000;
+  const initialReconnectInterval = 5000;
   let currentReconnectInterval = initialReconnectInterval;
   const heartbeatInterval = 60000;
   let pingInterval;
@@ -27,6 +27,9 @@ module.exports = function(app, publishDelta) {
   function connect(options) {
     app.debug("[WEBSOCKET] Connecting to: " + options.websocket.websocketURL);
     ws = new WebSocket(options.websocket.websocketURL);
+
+    // derivedState is scoped to this connection session — resets on each reconnect
+    const derivedState = {};
 
     ws.on('open', () => {
       app.setPluginStatus("Connected to BMS - waiting for serial number");
@@ -75,21 +78,21 @@ module.exports = function(app, publishDelta) {
 
         if (parsedData.type === "status") {
           app.debug("[WEBSOCKET] Processing status data.");
-          const statusValues = status(parsedData, prefix, options.statusDeltas) || [];
+          const statusValues = status(parsedData, prefix) || [];
           delta.updates[0].values.push(...statusValues);
         }
 
         if (parsedData.type === "settings") {
           app.debug("[WEBSOCKET] Processing settings data.");
-          const settingsValues = settings(parsedData, prefix, options.settingsDeltas) || [];
+          const settingsValues = settings(parsedData, prefix) || [];
           delta.updates[0].values.push(...settingsValues);
           if (parsedData.bms_name) {
-            app.setPluginStatus(`Connected to BMS ${parsedData.bms_name} - Connection Type: Websocket`);
+            app.setPluginStatus(`Connected to BMS ${parsedData.bms_name} - Connection Type: WebSocket`);
           }
         }
 
-        // Add derived values
-        const derivedValues = derived(parsedData, prefix) || [];
+        // Add derived values — pass session state to avoid module-scope leakage
+        const derivedValues = derived(parsedData, prefix, derivedState) || [];
         delta.updates[0].values.push(...derivedValues);
 
         // Filter out null/undefined
