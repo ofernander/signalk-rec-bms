@@ -434,6 +434,19 @@ body {
   margin-top: 2px;
 }
 
+/* ---- Input validation ---- */
+.input-error {
+  border-color: var(--danger-color) !important;
+  background: #fff5f5;
+}
+
+.input-error-msg {
+  font-size: 11px;
+  color: var(--danger-color);
+  margin-top: 3px;
+  padding-left: 2px;
+}
+
 /* ---- Settings ---- */
 .settings-section {
   margin-bottom: 28px;

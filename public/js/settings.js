@@ -16,6 +16,42 @@ class BMSSettings {
       { title: "ABMS Settings",         commands: ["CAL1","CAL2","CAL3","CAL4","SERI","TIME","DATE"] }
     ];
 
+    this.commandLimits = {
+      BVOL: { min: 2.5,    max: 4.30,   type: 'float'   },
+      BMIN: { min: 2.5,    max: 4.30,   type: 'float'   },
+      CMAX: { min: 2.0,    max: 4.30,   type: 'float'   },
+      MAXH: { min: 0.005,  max: 2.0,    type: 'float'   },
+      CMIN: { min: 1.8,    max: 4.00,   type: 'float'   },
+      MINH: { min: 0.005,  max: 2.0,    type: 'float'   },
+      CHAR: { min: 2.0,    max: 4.30,   type: 'float'   },
+      CHIS: { min: 0.005,  max: 2.0,    type: 'float'   },
+      UBDI: { min: 0.005,  max: 1.0,    type: 'float'   },
+      TMAX: { min: -20,    max: 65,     type: 'float'   }, // °C
+      TMIN: { min: -30,    max: 65,     type: 'float'   }, // °C
+      TBAL: { min: -20,    max: 65,     type: 'float'   }, // °C
+      BMTH: { min: 1,      max: 30,     type: 'float'   }, // °C
+      IOFF: { min: -2.0,   max: 2.0,    type: 'float'   },
+      IOJA: { min: 0.0005, max: 0.5,    type: 'float'   },
+      CYCL: { min: 0,      max: 8000,   type: 'integer' },
+      CAPA: { min: 1.0,    max: 3000.0, type: 'float'   },
+      CHEM: { min: 1,      max: 5,      type: 'integer' },
+      SOCH: { min: 0.005,  max: 0.99,   type: 'float'   },
+      SOCS: { min: 0.01,   max: 1.00,   type: 'float'   },
+      CHAC: { min: 0.01,   max: 5.0,    type: 'float'   },
+      DCHC: { min: 0.01,   max: 5.0,    type: 'float'   },
+      STRN: { min: 1,      max: 6,      type: 'integer' },
+      MAXC: { min: 5.0,    max: 280.0,  type: 'float'   },
+      MAXD: { min: 5.0,    max: 400.0,  type: 'float'   },
+      CLOW: { min: 1.8,    max: 4.20,   type: 'float'   },
+      CAL1: { min: -0.030, max: 0.030,  type: 'float'   },
+      CAL2: { min: -0.030, max: 0.030,  type: 'float'   },
+      CAL3: { min: -0.030, max: 0.030,  type: 'float'   },
+      CAL4: { min: -0.030, max: 0.030,  type: 'float'   },
+      ERLD: { min: 0,      max: 1,      type: 'integer' },
+      VMAX: { min: 0,      max: 8000,   type: 'integer' },
+      VMIN: { min: 0,      max: 8000,   type: 'integer' },
+    };
+
     this.commandToDeltaPath = {
       BVOL: "balEndVoltage",
       BMIN: "balStartVoltage",
@@ -105,6 +141,27 @@ class BMSSettings {
     this.prefillValues();
   }
 
+  _validateInput(cmd, rawValue) {
+    const limits = this.commandLimits[cmd];
+    if (!limits) return null; // no limits defined — allow
+
+    const isTemp = this.tempCommands.has(cmd);
+    const num = limits.type === 'integer' ? parseInt(rawValue, 10) : parseFloat(rawValue);
+
+    if (isNaN(num)) return 'Enter a valid number';
+
+    if (limits.type === 'integer' && !Number.isInteger(num)) {
+      return 'Must be a whole number';
+    }
+
+    if (num < limits.min || num > limits.max) {
+      const unit = isTemp ? '°C' : '';
+      return `Value must be between ${limits.min}${unit} and ${limits.max}${unit}`;
+    }
+
+    return null; // valid
+  }
+
   _buildGrid() {
     const container = document.getElementById('settings-command-grid');
     if (!container) return;
@@ -133,6 +190,15 @@ class BMSSettings {
             <button class="btn btn-primary btn-sm" data-command="${cmd}">Set</button>
           </div>
         `;
+
+        // Clear error state when user starts typing
+        const inputEl = wrap.querySelector('input');
+        inputEl.addEventListener('input', () => {
+          inputEl.classList.remove('input-error');
+          const msg = wrap.querySelector('.input-error-msg');
+          if (msg) msg.remove();
+        });
+
         grid.appendChild(wrap);
       });
 
@@ -146,6 +212,21 @@ class BMSSettings {
         const input = document.getElementById(`cmd-${cmd}`);
         const value = input.value.trim();
         if (!value) return;
+
+        // Clear previous error
+        input.classList.remove('input-error');
+        const existingError = input.parentElement.querySelector('.input-error-msg');
+        if (existingError) existingError.remove();
+
+        const error = this._validateInput(cmd, value);
+        if (error) {
+          input.classList.add('input-error');
+          const msg = document.createElement('div');
+          msg.className = 'input-error-msg';
+          msg.textContent = error;
+          input.parentElement.appendChild(msg);
+          return;
+        }
 
         btn.disabled = true;
         const response = await this._sendCommand(`${cmd} ${value}`);
