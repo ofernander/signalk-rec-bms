@@ -14,11 +14,15 @@ module.exports = function(app) {
   function publishMeta(options) {
     const p = options.deltaPrefix || DEFAULT_PREFIX;
 
+    // Display hint only: values stay in V; servers with unit preferences
+    // (signalk-server PR #3308) show these small cell differences in whole mV.
+    const displayMillivolts = { category: "voltage", targetUnit: "mV", displayFormat: "0" };
+
     const meta = [
       // Live data
       { path: `${p}.minCellVoltage`,                 value: { units: "V",     description: "Minimum cell voltage across all cells" } },
       { path: `${p}.maxCellVoltage`,                 value: { units: "V",     description: "Maximum cell voltage across all cells" } },
-      { path: `${p}.cellVoltageDifference`,          value: { units: "V",     description: "Difference between maximum and minimum cell voltage" } },
+      { path: `${p}.cellVoltageDifference`,          value: { units: "V",     description: "Difference between maximum and minimum cell voltage", displayUnits: displayMillivolts } },
       { path: `${p}.numBMSUnits`,                    value: {                 description: "Number of ABMS units connected in series" } },
       { path: `${p}.bmsTemperature`,                 value: { units: "K",     description: "BMS board internal temperature" } },
       { path: `${p}.slaveAddress`,                   value: {                 description: "RS-485 address of the BMS unit with the lowest cell voltage" } },
@@ -48,9 +52,9 @@ module.exports = function(app) {
       { path: `${p}.minAllowedVoltageHysteresis`,    value: { units: "V",     description: "Under-voltage switch-off hysteresis per cell" } },
       { path: `${p}.endChargeVoltage`,               value: { units: "V",     description: "Cell end-of-charge voltage" } },
       { path: `${p}.endChargeHysteresis`,            value: { units: "V",     description: "End-of-charge voltage hysteresis per cell" } },
-      { path: `${p}.endOfChargeCellDifference`,      value: { units: "V",     description: "Maximum allowed cell voltage difference at end of charge" } },
+      { path: `${p}.endOfChargeCellDifference`,      value: { units: "V",     description: "Maximum allowed cell voltage difference at end of charge", displayUnits: displayMillivolts } },
       { path: `${p}.floatVoltageCoefficient`,        value: {                 description: "Float voltage coefficient (multiplier on charge voltage)" } },
-      { path: `${p}.maxAllowedCellVoltDiff`,         value: { units: "V",     description: "Maximum allowed cell voltage difference during operation" } },
+      { path: `${p}.maxAllowedCellVoltDiff`,         value: { units: "V",     description: "Maximum allowed cell voltage difference during operation", displayUnits: displayMillivolts } },
       // Temperature thresholds
       { path: `${p}.cellOverTempSwitchOff`,          value: { units: "K",     description: "Cell over-temperature switch-off threshold" } },
       { path: `${p}.underTempChargeDisable`,         value: { units: "K",     description: "Under-temperature charge disable threshold" } },
